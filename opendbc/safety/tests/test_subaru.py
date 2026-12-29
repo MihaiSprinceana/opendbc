@@ -205,5 +205,19 @@ class TestSubaruGen2AngleSafety(TestSubaruAngleSafetyBase):
   SAFETY_PARAM = SubaruSafetyFlags.GEN2 | SubaruSafetyFlags.LKAS_ANGLE
 
 
+class TestSubaruGen2HybridAngleSafety(TestSubaruGen2AngleSafety):
+  SAFETY_PARAM = SubaruSafetyFlags.GEN2 | SubaruSafetyFlags.LKAS_ANGLE | SubaruSafetyFlags.HYBRID_GEN2
+
+  def _pcm_status_msg(self, enable):
+    return self.packer.make_can_msg_safety("ES_Brake", SUBARU_ALT_BUS, {"Cruise_Activated": enable})
+
+  def test_es_status_cannot_engage(self):
+    self._rx(self.packer.make_can_msg_safety("ES_Status", SUBARU_ALT_BUS, {"Cruise_Activated": 1}))
+    self.assertFalse(self.safety.get_controls_allowed())
+    self._rx(self._pcm_status_msg(True))
+    self._rx(self.packer.make_can_msg_safety("ES_Status", SUBARU_ALT_BUS, {"Cruise_Activated": 0}))
+    self.assertTrue(self.safety.get_controls_allowed())
+
+
 if __name__ == "__main__":
   unittest.main()

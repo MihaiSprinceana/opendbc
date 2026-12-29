@@ -64,6 +64,7 @@ class SubaruSafetyFlags(IntFlag):
   LONG = 2
   PREGLOBAL_REVERSED_DRIVER_TORQUE = 4
   LKAS_ANGLE = 8
+  HYBRID_GEN2 = 16
 
 
 class SubaruFlags(IntFlag):
@@ -81,6 +82,7 @@ class SubaruFlags(IntFlag):
   PREGLOBAL = 16
   HYBRID = 32
   LKAS_ANGLE = 64
+  HYBRID_GEN2 = 256  # same messages as the gas cars, unlike HYBRID
 
 
 GLOBAL_ES_ADDR = 0x787
@@ -223,6 +225,11 @@ class CAR(Platforms):
     [SubaruCarDocs("Subaru Crosstrek 2024-25", "All", car_parts=CarParts.common([CarHarness.subaru_d]))],
     SUBARU_IMPREZA_2020.specs,
     flags=SubaruFlags.LKAS_ANGLE,
+  )
+  SUBARU_CROSSTREK_HYBRID_2024 = SubaruGen2PlatformConfig(
+    [SubaruCarDocs("Subaru Crosstrek Hybrid 2024", "All", car_parts=CarParts.common([CarHarness.subaru_d]))],
+    SUBARU_CROSSTREK_2025.specs,
+    flags=SubaruFlags.LKAS_ANGLE | SubaruFlags.HYBRID_GEN2,
   )
 
 

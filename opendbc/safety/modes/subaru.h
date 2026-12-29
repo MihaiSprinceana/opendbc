@@ -29,6 +29,7 @@
 
 #define MSG_SUBARU_ES_LKAS               0x122U
 #define MSG_SUBARU_ES_LKAS_ANGLE         0x124U
+#define MSG_SUBARU_ES_Brake              0x220U
 #define MSG_SUBARU_ES_Distance           0x221U
 #define MSG_SUBARU_ES_Status             0x222U
 #define MSG_SUBARU_ES_DashStatus         0x321U
@@ -56,8 +57,8 @@
   {.msg = {{MSG_SUBARU_Brake_Status,    (alt_bus),       8, 50U, .max_counter = 15U, .ignore_quality_flag = true}, { 0 }, { 0 }}},  \
   {.msg = {{(cruise_msg),               (cruise_bus),    8, 20U, .max_counter = 15U, .ignore_quality_flag = true}, { 0 }, { 0 }}},  \
 
-#define SUBARU_LKAS_ANGLE_RX_CHECKS(alt_bus, cruise_bus) \
-  SUBARU_COMMON_RX_CHECKS(alt_bus, MSG_SUBARU_ES_Status, cruise_bus) \
+#define SUBARU_LKAS_ANGLE_RX_CHECKS(alt_bus, cruise_msg, cruise_bus) \
+  SUBARU_COMMON_RX_CHECKS(alt_bus, cruise_msg, cruise_bus) \
   {.msg = {{MSG_SUBARU_Steering_2,      SUBARU_MAIN_BUS, 8, 50U, .max_counter = 15U, .ignore_quality_flag = true}, { 0 }, { 0 }}},  \
 
 static uint32_t subaru_get_checksum(const CANPacket_t *msg) {
@@ -93,6 +94,10 @@ static void subaru_rx_hook(const CANPacket_t *msg) {
   // enter controls on rising edge of ACC, exit controls on ACC off
   if (msg->addr == MSG_SUBARU_ES_Status) {
     bool cruise_engaged = GET_BIT(msg, 29U);
+    pcm_cruise_check(cruise_engaged);
+  }
+  if (msg->addr == MSG_SUBARU_ES_Brake) {
+    bool cruise_engaged = GET_BIT(msg, 39U);
     pcm_cruise_check(cruise_engaged);
   }
   if (msg_matches(msg, MSG_SUBARU_CruiseControl, alt_main_bus)) {
@@ -226,13 +231,22 @@ static safety_config subaru_init(uint16_t param) {
       {MSG_SUBARU_Dashlights, SUBARU_CAM_BUS, 8, .check_relay = true},  // an open seatbelt cancels cruise
     };
     static const RxCheck subaru_lkas_angle_rx_checks[] = {
-      SUBARU_LKAS_ANGLE_RX_CHECKS(SUBARU_MAIN_BUS, SUBARU_CAM_BUS)
+      SUBARU_LKAS_ANGLE_RX_CHECKS(SUBARU_MAIN_BUS, MSG_SUBARU_ES_Status, SUBARU_CAM_BUS)
     };
     static const RxCheck subaru_lkas_angle_gen2_rx_checks[] = {
-      SUBARU_LKAS_ANGLE_RX_CHECKS(SUBARU_ALT_BUS, SUBARU_ALT_BUS)
+      SUBARU_LKAS_ANGLE_RX_CHECKS(SUBARU_ALT_BUS, MSG_SUBARU_ES_Status, SUBARU_ALT_BUS)
+    };
+    // ES_Status->Cruise_Activated is always zero on these
+    static const RxCheck subaru_lkas_angle_hybrid_gen2_rx_checks[] = {
+      SUBARU_LKAS_ANGLE_RX_CHECKS(SUBARU_ALT_BUS, MSG_SUBARU_ES_Brake, SUBARU_ALT_BUS)
     };
     ret = safety_setup.subaru_gen2 ? BUILD_SAFETY_CFG(subaru_lkas_angle_gen2_rx_checks, SUBARU_LKAS_ANGLE_TX_MSGS) :
                                      BUILD_SAFETY_CFG(subaru_lkas_angle_rx_checks, SUBARU_LKAS_ANGLE_TX_MSGS);
+
+    const uint16_t SUBARU_PARAM_HYBRID_GEN2 = 16;
+    if (safety_setup.subaru_gen2 && GET_FLAG(param, SUBARU_PARAM_HYBRID_GEN2)) {
+      ret = BUILD_SAFETY_CFG(subaru_lkas_angle_hybrid_gen2_rx_checks, SUBARU_LKAS_ANGLE_TX_MSGS);
+    }
   }
 #endif
   return ret;

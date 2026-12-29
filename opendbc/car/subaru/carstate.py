@@ -90,7 +90,8 @@ class CarState(CarStateBase):
       # ES_Brake->Cruise_Activated can stay high when the user brakes at a stop on angle LKAS, ES_Status falls
       # TODO: hybrids have no ES_Status and ES_DashStatus->Signal7 is always zero. Cruise_Status_2 (0x27) and
       #  0x225 bit 48 track ES_Brake, but braking at a stop is unvalidated
-      cruise_msg = "ES_Status" if self.CP.flags & SubaruFlags.LKAS_ANGLE else "ES_Brake"
+      # ES_Status->Cruise_Activated is always zero on HYBRID_GEN2
+      cruise_msg = "ES_Brake" if self.CP.flags & (SubaruFlags.HYBRID | SubaruFlags.HYBRID_GEN2) else "ES_Status"
       ret.cruiseState.enabled = cp_es_brake.vl[cruise_msg]['Cruise_Activated'] != 0
       ret.cruiseState.available = cp_cam.vl["ES_DashStatus"]['Cruise_On'] != 0
     else:

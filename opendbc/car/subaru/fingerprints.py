@@ -300,6 +300,21 @@ FW_VERSIONS = {
       b'A\x127cp',
     ],
   },
+  CAR.SUBARU_CROSSTREK_HYBRID_2024: {
+    (Ecu.abs, 0x7b0, None): [
+      b'\xa2 $"\x04',
+    ],
+    (Ecu.fwdCamera, 0x787, None): [
+      b'\x08!\x08\x023\x00\x00\x00\x00\x00',
+      b'\x08!\x08\x023\x04!\x08\x01.',
+    ],
+    (Ecu.engine, 0x7a2, None): [
+      b'\xe9aj0\x07',
+    ],
+    (Ecu.transmission, 0x7a3, None): [
+      b'@(4Ca',
+    ],
+  },
   CAR.SUBARU_FORESTER: {
     (Ecu.abs, 0x7b0, None): [
       b'\xa3 \x18\x14\x00',
